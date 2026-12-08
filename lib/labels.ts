@@ -47,9 +47,3 @@ export const PHASE_COLOR: Record<Phase, { header: string; cell: string }> = {
   Taper: { header: "#9673A6", cell: "#E1D5E7" },
 };
 
-export const GYM_LABEL: Record<string, string> = {
-  mon: "Upper – Shoulder + core",
-  tue: "Squat + Quads (SORE)",
-  thu: "Deadlift + Ham/Glute (SORE)",
-  fri: "Upper – Chest",
-};

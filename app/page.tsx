@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Settings } from "lucide-react";
 import { getPlan, sessionByDate, weekOf } from "@/lib/data/plan";
-import { addDays, DAY_LABEL, dayKey, daysBetween, formatDateId, isValidIso, todayIso } from "@/lib/dates";
+import { addDays, DAY_LABEL, daysBetween, formatDateId, isValidIso, todayIso } from "@/lib/dates";
 import { SessionCard } from "@/components/session-card";
-import { GYM_LABEL, SESSION_LABEL } from "@/lib/labels";
+import { SESSION_LABEL } from "@/lib/labels";
+import { gymForDay } from "@/lib/plan/gym";
 import { Badge } from "@/components/ui/badge";
 import { CheckinForm } from "@/components/checkin-form";
 import { StravaInboxList } from "@/components/strava-inbox-list";
@@ -37,7 +38,7 @@ export default async function TodayPage({
   const week = inProgram ? weekOf(plan, today) : undefined;
   const session = sessionByDate(plan, today);
   const next = plan.sessions.find((s) => s.date > today && isActive(s));
-  const gym = GYM_LABEL[dayKey(today)];
+  const gym = gymForDay(plan, today);
   const toRace = daysBetween(today, plan.race.date);
   const store = getStore();
   const [checkin, todaysLogs] = await Promise.all([
@@ -142,9 +143,10 @@ export default async function TodayPage({
       ) : null}
 
       {!hold.active && inProgram && gym && (
-        <section className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm">
-          <span className="text-muted-foreground">Gym</span>
-          <span className="font-medium">{gym}</span>
+        <section className="flex flex-col gap-1 rounded-xl border bg-card px-4 py-3 text-sm">
+          <span className="text-xs text-muted-foreground">{gym.afterRun ? "Gym — langsung setelah lari, satu kunjungan" : "Gym"}</span>
+          <span className="font-medium">{gym.title}</span>
+          <span className="text-muted-foreground">{gym.detail}</span>
         </section>
       )}
 

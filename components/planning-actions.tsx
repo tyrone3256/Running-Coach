@@ -12,7 +12,7 @@ async function propose(body: object) {
 }
 
 /** Tombol pembuat usulan (kalibrasi / program baru). Hasilnya menunggu persetujuan di bawah. */
-export function ProposeButton({ kind, label, variant = "default" }: { kind: "recalibrate" | "program"; label: string; variant?: "default" | "outline" }) {
+export function ProposeButton({ kind, label, variant = "default" }: { kind: "recalibrate" | "program" | "rundays"; label: string; variant?: "default" | "outline" }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);

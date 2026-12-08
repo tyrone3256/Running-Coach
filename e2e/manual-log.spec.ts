@@ -85,3 +85,22 @@ test("Target: isi race berikutnya & PB → analisis → buat program → setujui
   await page.getByRole("link", { name: /Full Marathon 2027-10/ }).click();
   await expect(page.getByRole("heading", { name: /Program Full Marathon/ })).toBeVisible();
 });
+
+test("Minggu libur: sesuaikan program → recovery Minggu hilang, gym kaki langsung setelah lari", async ({ page }) => {
+  await page.goto("/target");
+  await page.getByRole("button", { name: "Sesuaikan program ke hari lariku" }).click();
+  await expect(page.getByText(/Menunggu persetujuanmu · Hari lari/)).toBeVisible();
+  await page.getByRole("button", { name: "Setujui" }).first().click();
+  await expect(page.getByText(/Menunggu persetujuanmu · Hari lari/)).toHaveCount(0);
+  await expect(page.getByText(/lari di hari yang tidak kamu pilih/)).toHaveCount(0);
+
+  await page.goto("/program");
+  const w8 = page.locator("details", { hasText: "W08" });
+  await w8.locator("summary").click();
+  await expect(w8.getByText("Recovery run (rest)")).toBeVisible(); // ditampilkan dicoret: libur
+  await expect(w8.getByText(/Squat \+ quads \(langsung setelah lari\)/)).toBeVisible();
+  await expect(w8.getByText(/Deadlift/)).toBeVisible();
+
+  await page.goto("/?date=2027-01-14"); // Kamis W08
+  await expect(page.getByText("Gym — langsung setelah lari, satu kunjungan")).toBeVisible();
+});

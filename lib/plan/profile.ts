@@ -19,7 +19,7 @@ export const planningProfileSchema = z.object({
   /** km/minggu rata-rata 4 minggu terakhir (kosong = dihitung dari log) */
   weekly_km: z.number().min(0).max(250).nullable().default(null),
   longest_run_km: z.number().min(0).max(60).nullable().default(null),
-  run_days: z.array(z.enum(DAY_KEYS as [DayKey, ...DayKey[]])).min(3).max(7).default(["tue", "wed", "thu", "sat", "sun"]),
+  run_days: z.array(z.enum(DAY_KEYS as [DayKey, ...DayKey[]])).min(3).max(7).default(["tue", "wed", "thu", "sat"]),
   long_day: z.enum(DAY_KEYS as [DayKey, ...DayKey[]]).default("sat"),
   constraints: z.object({
     hr170: z.boolean().default(true),

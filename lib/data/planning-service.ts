@@ -11,6 +11,8 @@ import { RACE_DISTANCE_M, RACE_LABEL, type PacedCode, type PaceRange, type RaceT
 import type { Change, EngineState, PlanChangeRecord } from "@/lib/engine/model";
 import { addDays, daysBetween } from "@/lib/dates";
 import { formatRaceTime } from "@/lib/plan/time";
+import { adjustToRunDays } from "@/lib/plan/run-days";
+import { isActive } from "@/lib/engine/snapshot";
 
 export interface PlanningView {
   profile: PlanningProfile;
@@ -22,6 +24,8 @@ export interface PlanningView {
   activeAnalysis: GoalAnalysis;
   next: { analysis: GoalAnalysis; startDate: string } | null;
   logsWeeklyKm: number | null;
+  /** sesi mendatang di hari yang tidak dipilih sebagai hari lari */
+  offDays: { count: number; days: string[] };
 }
 
 /** Rata-rata km/minggu dari log 4 minggu terakhir (null bila log < 2 minggu). */
@@ -50,7 +54,11 @@ export async function planningView(): Promise<PlanningView> {
     const startDate = nextStartDate(st, active);
     next = { startDate, analysis: analyzeGoal(fitness.vdot, profile.next_race.distance, profile.next_race.goal_time_s, startDate, profile.next_race.date) };
   }
-  return { profile, saved: !!saved, fitness, predictions: predictionsFor(fitness.vdot), programVdot, active, activeAnalysis, next, logsWeeklyKm: logsWeeklyKm(st) };
+  const off = st.snapshot.sessions.filter((s) => isActive(s) && s.date >= st.today && s.type !== "race" && !profile.run_days.includes(s.day));
+  return {
+    profile, saved: !!saved, fitness, predictions: predictionsFor(fitness.vdot), programVdot, active, activeAnalysis, next,
+    logsWeeklyKm: logsWeeklyKm(st), offDays: { count: off.length, days: [...new Set(off.map((s) => s.day))] },
+  };
 }
 
 export async function savePlanning(p: PlanningProfile) {
@@ -139,4 +147,23 @@ export async function proposeNextProgram(): Promise<{ record: PlanChangeRecord; 
     if (e instanceof GenerateError) throw new Error(e.message);
     throw e;
   }
+}
+
+/** Program aktif → hanya hari lari pilihan (mis. Minggu libur). Usulan besar, bisa di-revert. */
+export async function proposeRunDays(): Promise<{ record: PlanChangeRecord; problems: string[] }> {
+  const [st, saved] = await Promise.all([loadState(), getPlanStore().getPlanning()]);
+  const runDays = (saved ?? EMPTY_PROFILE).run_days;
+  const adj = adjustToRunDays(st.snapshot, runDays, st.today);
+  if (!adj.changes.length && !adj.problems.length) throw new Error("Program sudah sesuai dengan hari lari kamu.");
+  const problems = adj.problems.map((s) => `${s.id} (${s.type}, ${s.date})`);
+  if (!adj.changes.length) throw new Error(`Ada sesi keras/long run di hari yang tidak dipilih — tidak dipindah otomatis: ${problems.join(", ")}.`);
+  const ID: Record<string, string> = { mon: "Senin", tue: "Selasa", wed: "Rabu", thu: "Kamis", fri: "Jumat", sat: "Sabtu", sun: "Minggu" };
+  const days = [...new Set(adj.removed.map((s) => ID[s.day]))].join(", ");
+  const record = await proposeChange({
+    key: "run-days", rule: "manual", size: "large",
+    title: `Hari lari: ${adj.removed.length} lari ringan di hari ${days} jadi libur`,
+    reason: `Hari lari dipilih: ${runDays.map((d) => ID[d]).join(", ")}. ±${adj.movedKm} km dipindah ke easy run terdekat di minggu yang sama (maks 14 km, tidak di minggu taper); ±${adj.droppedKm} km dilepas. Sesi keras & long run tidak berubah; gym kaki tetap langsung setelah 2 lari terberat.${problems.length ? ` Perlu keputusanmu: ${problems.join(", ")}.` : ""}`,
+    changes: adj.changes,
+  });
+  return { record, problems };
 }

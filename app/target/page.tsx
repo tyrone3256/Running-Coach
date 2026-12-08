@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
+const DAY_ID: Record<string, string> = { mon: "Senin", tue: "Selasa", wed: "Rabu", thu: "Kamis", fri: "Jumat", sat: "Sabtu", sun: "Minggu" };
+
 const RATING: Record<GoalAnalysis["rating"], { label: string; cls: string }> = {
   dalam_jangkauan: { label: "Dalam jangkauan", cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" },
   realistis: { label: "Realistis", cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" },
@@ -39,7 +41,7 @@ export default async function TargetPage() {
   const [v, changes] = await Promise.all([planningView(), getPlanStore().listChanges()]);
   const today = todayIso();
   const pending = changes
-    .filter((c) => /^(goal|recalibrate|next-program)/.test(c.key) && (c.mode === "pending" || c.mode === "blocked"))
+    .filter((c) => /^(goal|recalibrate|next-program|run-days)/.test(c.key) && (c.mode === "pending" || c.mode === "blocked"))
     .slice(0, 4);
   const recalNeeded = v.saved && v.fitness.source !== "program" && Math.abs(v.fitness.vdot - v.programVdot) >= 1;
 
@@ -64,6 +66,14 @@ export default async function TargetPage() {
           </>
         )}
       </section>
+
+      {v.offDays.count > 0 && (
+        <section className="flex flex-col gap-2 rounded-xl border border-amber-500/60 bg-card p-4 text-sm">
+          <p className="font-medium">Program masih punya {v.offDays.count} lari di hari yang tidak kamu pilih ({v.offDays.days.map((d) => DAY_ID[d] ?? d).join(", ")})</p>
+          <p className="text-muted-foreground">Lari ringan di hari itu dijadikan libur; separuh km-nya pindah ke easy run terdekat. Sesi keras & long run tidak diubah.</p>
+          <ProposeButton kind="rundays" label="Sesuaikan program ke hari lariku" />
+        </section>
+      )}
 
       {pending.length > 0 && (
         <section className="flex flex-col gap-3">

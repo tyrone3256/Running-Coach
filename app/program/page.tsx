@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getPlan } from "@/lib/data/plan";
-import { DAY_LABEL, addDays, formatDateId, todayIso } from "@/lib/dates";
+import { DAY_LABEL, addDays, dayKey, formatDateId, todayIso } from "@/lib/dates";
+import { gymForDay } from "@/lib/plan/gym";
 import { PHASE_COLOR, SESSION_LABEL } from "@/lib/labels";
 import { Badge } from "@/components/ui/badge";
 import { RACE_LABEL, type Phase } from "@/lib/engine/types";
@@ -78,7 +79,16 @@ export default async function ProgramPage({ searchParams }: { searchParams: Prom
                   </span>
                 </summary>
                 <ul className="divide-y border-t text-sm">
-                  {sessions.map((s) => (
+                  {Array.from({ length: 7 }, (_, i) => addDays(w.start, i)).flatMap((d) => {
+                    const g = gymForDay(plan, d);
+                    const run = sessions.filter((s) => s.date === d);
+                    return [...run.map((s) => ({ kind: "run" as const, s, d })), ...(g ? [{ kind: "gym" as const, g, d }] : [])];
+                  }).map((it) => it.kind === "gym" ? (
+                    <li key={`gym-${it.d}`} className="flex items-center gap-3 px-3 py-1.5 text-xs text-muted-foreground">
+                      <span className="w-14">{DAY_LABEL[dayKey(it.d) as keyof typeof DAY_LABEL]}</span>
+                      <span className="flex-1">🏋 {it.g.title}</span>
+                    </li>
+                  ) : (() => { const s = it.s; return (
                     <li key={s.id}>
                       <Link href={`/program/${s.id}`} className={`flex items-center gap-3 px-3 py-2 hover:bg-muted ${s.status && s.status !== "planned" ? "opacity-50 line-through" : ""}`}>
                         <span className="w-14 text-xs text-muted-foreground">{DAY_LABEL[s.day]}</span>
@@ -87,7 +97,7 @@ export default async function ProgramPage({ searchParams }: { searchParams: Prom
                         <span className="w-12 text-right tabular-nums">{s.planned_km.toLocaleString("id-ID")}</span>
                       </Link>
                     </li>
-                  ))}
+                  ); })())}
                   {w.guardrail_exception && (
                     <li className="px-3 py-2 text-xs text-muted-foreground">
                       {w.hard_sessions.length} sesi keras (aturan maks 2) — menunggu keputusan {w.guardrail_exception.decision_ref}.

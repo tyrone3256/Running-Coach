@@ -192,6 +192,11 @@ Setiap rule punya unit test minimal: 1 kasus memicu, 1 kasus tidak, 1 kasus bata
 - Batas minggu `plan_weeks` dilonggarkan ke 1–520 (migrasi `20261125000000_m8_planning.sql`); profil Target di `athlete_profile.planning`.
 - Login password ditambahkan (magic link tetap sebagai cadangan, `shouldCreateUser: false`).
 
+### 7.6 M9 — jadwal tanpa Minggu & gym satu kunjungan (keputusan atlet)
+- Atlet tidak lari/gym hari Minggu dan tidak punya waktu sesi pagi + sore → gym kaki dikerjakan **langsung setelah lari** di 2 hari terberat (Sel/Kam di program Excel); gym atas di hari tanpa lari (Sen/Jum).
+- Recovery run Minggu W03–W26 → libur; separuh km ke easy Rabu (maks 14 km), kecuali minggu taper. Volume puncak turun ±5 km/minggu; struktur kualitas & long run tidak berubah.
+- Default hari lari profil: Sel, Rab, Kam, Sab (long Sab).
+
 ## 8. Hasil parsing & keputusan
 
 **Status (2026-11-17):** D1–D4, D7–D11 diterapkan sesuai usulan (D1 = kode `TJOG` 390–420). **D5 & D6 masih terbuka** — W12 dan W27 ditandai `guardrail_exception: pending_decision` di seed dan tampil ⚠ di layar Program.
