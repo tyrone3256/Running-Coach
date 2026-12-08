@@ -192,10 +192,11 @@ Setiap rule punya unit test minimal: 1 kasus memicu, 1 kasus tidak, 1 kasus bata
 - Batas minggu `plan_weeks` dilonggarkan ke 1–520 (migrasi `20261125000000_m8_planning.sql`); profil Target di `athlete_profile.planning`.
 - Login password ditambahkan (magic link tetap sebagai cadangan, `shouldCreateUser: false`).
 
-### 7.6 M9 — jadwal tanpa Minggu & gym satu kunjungan (keputusan atlet)
-- Atlet tidak lari/gym hari Minggu dan tidak punya waktu sesi pagi + sore → gym kaki dikerjakan **langsung setelah lari** di 2 hari terberat (Sel/Kam di program Excel); gym atas di hari tanpa lari (Sen/Jum).
-- Recovery run Minggu W03–W26 → libur; separuh km ke easy Rabu (maks 14 km), kecuali minggu taper. Volume puncak turun ±5 km/minggu; struktur kualitas & long run tidak berubah.
-- Default hari lari profil: Sel, Rab, Kam, Sab (long Sab).
+### 7.6 M9 — jadwal tanpa Minggu, satu sesi per hari, kaki terpisah dari lari kualitas (keputusan atlet)
+- Atlet: tidak lari/gym hari Minggu; tidak ada sesi pagi + sore; latihan kaki **tidak** digabung dengan lari kualitas (dirasa overuse). Versi awal M9 (kaki langsung setelah lari kualitas) ditolak dan diganti.
+- Dengan 3 sesi kunci (2 kualitas + long) dalam Sen–Sab, satu-satunya susunan dengan jeda 48 jam dari gym kaki ke sesi kunci berikutnya: **Sen kualitas · Sel gym kaki · Rab easy · Kam kualitas · Jum gym atas · Sab long**.
+- Program Excel: kualitas Selasa W04–W24 → Senin (W03 hari ini & sesi lampau tidak disentuh; taper W25–W27 tidak diubah — R11). Recovery run Minggu → libur, ½ km ke easy Rabu (maks 14 km, tidak di taper). Gym 2×/minggu (kaki + atas).
+- Default hari lari profil: Sen, Rab, Kam, Sab (long Sab).
 
 ## 8. Hasil parsing & keputusan
 

@@ -86,21 +86,22 @@ test("Target: isi race berikutnya & PB → analisis → buat program → setujui
   await expect(page.getByRole("heading", { name: /Program Full Marathon/ })).toBeVisible();
 });
 
-test("Minggu libur: sesuaikan program → recovery Minggu hilang, gym kaki langsung setelah lari", async ({ page }) => {
+test("Hari lari Sen/Rab/Kam/Sab: kualitas Selasa pindah ke Senin, gym kaki di hari tanpa lari", async ({ page }) => {
   await page.goto("/target");
   await page.getByRole("button", { name: "Sesuaikan program ke hari lariku" }).click();
-  await expect(page.getByText(/Menunggu persetujuanmu · Hari lari/)).toBeVisible();
+  await expect(page.getByText(/Menunggu persetujuanmu · Hari lari Senin\/Rabu\/Kamis\/Sabtu/)).toBeVisible();
   await page.getByRole("button", { name: "Setujui" }).first().click();
-  await expect(page.getByText(/Menunggu persetujuanmu · Hari lari/)).toHaveCount(0);
   await expect(page.getByText(/lari di hari yang tidak kamu pilih/)).toHaveCount(0);
 
   await page.goto("/program");
   const w8 = page.locator("details", { hasText: "W08" });
   await w8.locator("summary").click();
-  await expect(w8.getByText("Recovery run (rest)")).toBeVisible(); // ditampilkan dicoret: libur
-  await expect(w8.getByText(/Squat \+ quads \(langsung setelah lari\)/)).toBeVisible();
-  await expect(w8.getByText(/Deadlift/)).toBeVisible();
+  await expect(w8.getByText("Recovery run (rest)")).toBeVisible(); // Minggu libur (dicoret)
+  const rows = w8.locator("li");
+  await expect(rows.filter({ hasText: "Senin" }).filter({ hasText: "Norwegian 4×4" })).toHaveCount(1);
+  await expect(rows.filter({ hasText: "Selasa" }).filter({ hasText: "Gym kaki + core (tanpa lari)" })).toHaveCount(1);
+  await expect(w8.getByText(/langsung setelah lari/)).toHaveCount(0);
 
-  await page.goto("/?date=2027-01-14"); // Kamis W08
-  await expect(page.getByText("Gym — langsung setelah lari, satu kunjungan")).toBeVisible();
+  await page.goto("/?date=2027-01-12"); // Selasa W08
+  await expect(page.getByText("Gym kaki — hari tanpa lari")).toBeVisible();
 });

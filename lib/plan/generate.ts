@@ -56,14 +56,23 @@ const idx = (d: DayKey) => DAY_KEYS.indexOf(d);
 /** jarak hari melingkar (Minggu→Senin = 1) */
 const gap = (a: DayKey, b: DayKey) => { const d = Math.abs(idx(a) - idx(b)); return Math.min(d, 7 - d); };
 
-/** Pilih hari kualitas: sejauh mungkin dari long run & satu sama lain (≥48 jam). */
+/** Hari kosong (bukan Minggu, bukan hari lari) yang berjarak ≥48 jam ke sesi kunci berikutnya → hari gym kaki. */
+function hasLegDay(runDays: DayKey[], keys: DayKey[]): boolean {
+  const free = DAY_KEYS.filter((d) => d !== "sun" && !runDays.includes(d));
+  return free.some((f) => keys.every((k) => { const ahead = (idx(k) - idx(f) + 7) % 7; return ahead === 0 || ahead >= 2; }));
+}
+
+/**
+ * Pilih hari kualitas: ≥48 jam dari long run & satu sama lain; bila seri, utamakan susunan yang
+ * menyisakan hari gym kaki tanpa lari dengan jeda ≥48 jam ke sesi kunci (kaki tidak digabung kualitas).
+ */
 export function pickQualityDays(runDays: DayKey[], longDay: DayKey): { a: DayKey | null; b: DayKey | null } {
   const cand = runDays.filter((d) => d !== longDay).sort((x, y) => idx(x) - idx(y));
   let best: { a: DayKey; b: DayKey; score: number } | null = null;
   for (const a of cand) for (const b of cand) {
     if (idx(a) >= idx(b)) continue;
     if (gap(a, b) < 2 || gap(a, longDay) < 2 || gap(b, longDay) < 2) continue;
-    const score = Math.min(gap(a, b), gap(a, longDay), gap(b, longDay));
+    const score = Math.min(gap(a, b), gap(a, longDay), gap(b, longDay)) * 10 + (hasLegDay(runDays, [a, b, longDay]) ? 5 : 0) + gap(a, b);
     if (!best || score > best.score) best = { a, b, score };
   }
   if (best) return { a: best.a, b: best.b };

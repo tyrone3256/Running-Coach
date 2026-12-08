@@ -12,7 +12,6 @@ import type { Change, EngineState, PlanChangeRecord } from "@/lib/engine/model";
 import { addDays, daysBetween } from "@/lib/dates";
 import { formatRaceTime } from "@/lib/plan/time";
 import { adjustToRunDays } from "@/lib/plan/run-days";
-import { isActive } from "@/lib/engine/snapshot";
 
 export interface PlanningView {
   profile: PlanningProfile;
@@ -54,7 +53,9 @@ export async function planningView(): Promise<PlanningView> {
     const startDate = nextStartDate(st, active);
     next = { startDate, analysis: analyzeGoal(fitness.vdot, profile.next_race.distance, profile.next_race.goal_time_s, startDate, profile.next_race.date) };
   }
-  const off = st.snapshot.sessions.filter((s) => isActive(s) && s.date >= st.today && s.type !== "race" && !profile.run_days.includes(s.day));
+  // hanya yang benar-benar bisa disesuaikan (minggu taper sengaja dibiarkan — R11)
+  const adj = adjustToRunDays(st.snapshot, profile.run_days, st.today);
+  const off = [...adj.moved.map((m) => m.session), ...adj.removed, ...adj.problems];
   return {
     profile, saved: !!saved, fitness, predictions: predictionsFor(fitness.vdot), programVdot, active, activeAnalysis, next,
     logsWeeklyKm: logsWeeklyKm(st), offDays: { count: off.length, days: [...new Set(off.map((s) => s.day))] },
@@ -158,11 +159,14 @@ export async function proposeRunDays(): Promise<{ record: PlanChangeRecord; prob
   const problems = adj.problems.map((s) => `${s.id} (${s.type}, ${s.date})`);
   if (!adj.changes.length) throw new Error(`Ada sesi keras/long run di hari yang tidak dipilih — tidak dipindah otomatis: ${problems.join(", ")}.`);
   const ID: Record<string, string> = { mon: "Senin", tue: "Selasa", wed: "Rabu", thu: "Kamis", fri: "Jumat", sat: "Sabtu", sun: "Minggu" };
-  const days = [...new Set(adj.removed.map((s) => ID[s.day]))].join(", ");
+  const fromDays = [...new Set([...adj.moved.map((m) => m.session.day), ...adj.removed.map((s) => s.day)])].map((d) => ID[d]).join(", ");
+  const moveSummary = adj.moved.length
+    ? `${adj.moved.length} sesi dipindah ke hari lari kosong terdekat (contoh ${adj.moved[0].session.id} → ${adj.moved[0].to}), jarak ≥48 jam antar sesi keras/long tetap terjaga. `
+    : "";
   const record = await proposeChange({
     key: "run-days", rule: "manual", size: "large",
-    title: `Hari lari: ${adj.removed.length} lari ringan di hari ${days} jadi libur`,
-    reason: `Hari lari dipilih: ${runDays.map((d) => ID[d]).join(", ")}. ±${adj.movedKm} km dipindah ke easy run terdekat di minggu yang sama (maks 14 km, tidak di minggu taper); ±${adj.droppedKm} km dilepas. Sesi keras & long run tidak berubah; gym kaki tetap langsung setelah 2 lari terberat.${problems.length ? ` Perlu keputusanmu: ${problems.join(", ")}.` : ""}`,
+    title: `Hari lari ${runDays.map((d) => ID[d]).join("/")}: ${adj.moved.length} sesi dipindah, ${adj.removed.length} jadi libur (dari ${fromDays})`,
+    reason: `${moveSummary}${adj.removed.length ? `${adj.removed.length} lari ringan tanpa tempat → libur; ±${adj.movedKm} km dipindah ke easy run terdekat (maks 14 km, tidak di minggu taper), ±${adj.droppedKm} km dilepas. ` : ""}Struktur sesi keras & long run tetap.${adj.keptTaper.length ? ` Minggu taper tidak diubah susunannya (${adj.keptTaper.map((x) => x.id).join(", ")} tetap).` : ""} Gym kaki hanya di hari tanpa lari, ≥48 jam sebelum sesi kunci.${problems.length ? ` Perlu keputusanmu: ${problems.join(", ")}.` : ""}`,
     changes: adj.changes,
   });
   return { record, problems };

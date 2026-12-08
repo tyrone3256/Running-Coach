@@ -70,7 +70,7 @@ export default async function TargetPage() {
       {v.offDays.count > 0 && (
         <section className="flex flex-col gap-2 rounded-xl border border-amber-500/60 bg-card p-4 text-sm">
           <p className="font-medium">Program masih punya {v.offDays.count} lari di hari yang tidak kamu pilih ({v.offDays.days.map((d) => DAY_ID[d] ?? d).join(", ")})</p>
-          <p className="text-muted-foreground">Lari ringan di hari itu dijadikan libur; separuh km-nya pindah ke easy run terdekat. Sesi keras & long run tidak diubah.</p>
+          <p className="text-muted-foreground">Sesi dipindah ke hari lari kosong di minggu yang sama bila jaraknya aman (≥48 jam antar sesi keras/long, bukan H-1 long run); yang tidak muat dan ringan dijadikan libur. Gym kaki otomatis di hari tanpa lari.</p>
           <ProposeButton kind="rundays" label="Sesuaikan program ke hari lariku" />
         </section>
       )}

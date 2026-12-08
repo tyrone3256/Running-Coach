@@ -10,7 +10,7 @@ Coach lari personal (PWA, Bahasa Indonesia). Spesifikasi: [docs/SPEC.md](docs/SP
 - [x] **M4** coach — sejak M7 berbasis aturan (tanpa AI/biaya): feedback per log, halaman Coach, lapor gejala
 - [x] **M5** PWA (install, offline), web push pagi/sore, cron Vercel, konfigurasi deploy, E2E Playwright
 - [x] **M6** Strava (opsional, **nonaktif** — input manual dipilih)
-- [x] **M9** Minggu libur & gym satu kunjungan: gym kaki langsung setelah 2 lari terberat, gym atas di hari tanpa lari, program menyesuaikan hari lari pilihan
+- [x] **M9** Minggu libur, satu sesi per hari, gym kaki di hari tanpa lari (48 jam sebelum sesi kunci), program menyesuaikan hari lari pilihan (kualitas Selasa → Senin)
 - [x] **M8** tab Target (race berikutnya, PB 5K/10K/21K/42K, pace, kendala) → analisis kebugaran & peluang target → ubah target / kalibrasi pace / generator program 5K–FM; login password
 - [x] **M7** input manual seperti ringkasan Huawei Health/Strava (zona HR, split per km, elevasi, kalori, Training Effect…), coach berbasis aturan, AI dihapus
 
@@ -49,20 +49,21 @@ npm run build && npm run test:e2e   # Playwright di build produksi (memakai Edge
 
 ## Jadwal lari + gym (M9)
 
-Minggu libur, satu kunjungan per hari (tanpa sesi pagi + sore):
+Minggu libur, satu kunjungan per hari, dan **latihan kaki tidak pernah digabung dengan lari kualitas**:
 
 | Hari | Program HM sekarang |
 |---|---|
-| Sen | gym atas (bahu + core) |
-| Sel | lari kualitas 1 → **langsung** squat + quads |
+| Sen | lari kualitas 1 (4×4 / strides) — dipindah dari Selasa, 48 jam setelah long run |
+| Sel | **gym kaki + core, tanpa lari** (48 jam sebelum kualitas Kamis) |
 | Rab | easy + strides (+½ km recovery Minggu yang dihapus, maks 14 km) |
-| Kam | lari kualitas 2 → **langsung** deadlift + hamstring/glute |
-| Jum | gym atas (dada + punggung + core) — tanpa beban kaki sebelum long run |
+| Kam | lari kualitas 2 (tempo / HM pace) |
+| Jum | gym atas + core — tanpa beban kaki sebelum long run |
 | Sab | long run |
 | Min | libur (race HM 30 Mei tetap hari Minggu) |
 
-- Jadwal gym dihitung otomatis dari program (`lib/plan/gym.ts`), juga untuk program buatan generator: kaki setelah 2 lari terberat (tidak berurutan, bukan H-1 long run), atas di ≤2 hari tanpa lari; minggu pemulihan/taper 2 set & beban −20%; tanpa beban kaki sejak H-10 race; tanpa gym H-3.
-- **Target → "Sesuaikan program ke hari lariku"**: lari ringan di hari yang tidak dipilih → libur (usulan, perlu Setujui, bisa revert). Sesi keras/long run di hari terlarang tidak dipindah otomatis. Di minggu taper km tidak dipindah (aturan taper).
+- Jadwal gym dihitung dari program (`lib/plan/gym.ts`), juga untuk program generator: kaki di hari **tanpa lari** dengan jeda terbesar ke sesi kunci berikutnya (≥48 jam; bila tidak ada → hanya "kaki ringan"), atas di hari tanpa lari lain (utamakan H-1 long run); minggu pemulihan/taper 2 set & beban −20%; tanpa beban kaki sejak H-10 race; tanpa gym H-3.
+- **Target → "Sesuaikan program ke hari lariku"** (hari lari default Sen/Rab/Kam/Sab): sesi di hari yang tidak dipilih dipindah ke hari lari kosong di minggu yang sama bila jarak aman (≥48 jam antar sesi keras/long, bukan H-1 long run); yang tidak muat & ringan → libur. Minggu taper tidak diubah susunannya (R11): W25–W27 Selasa tetap.
+- Generator memilih hari kualitas yang menyisakan hari gym kaki 48 jam sebelum sesi kunci (Sen/Rab/Kam/Sab → kualitas Sen & Kam).
 
 ## Target & program otomatis (M8)
 

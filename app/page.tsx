@@ -144,7 +144,7 @@ export default async function TodayPage({
 
       {!hold.active && inProgram && gym && (
         <section className="flex flex-col gap-1 rounded-xl border bg-card px-4 py-3 text-sm">
-          <span className="text-xs text-muted-foreground">{gym.afterRun ? "Gym — langsung setelah lari, satu kunjungan" : "Gym"}</span>
+          <span className="text-xs text-muted-foreground">{gym.legs ? "Gym kaki — hari tanpa lari" : "Gym"}</span>
           <span className="font-medium">{gym.title}</span>
           <span className="text-muted-foreground">{gym.detail}</span>
         </section>
